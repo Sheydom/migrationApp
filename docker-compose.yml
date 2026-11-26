@@ -3,19 +3,21 @@
 
 services:
     app:
-        build: 
+        build:
             context: .
             target: app
         container_name: migration-app
         restart: unless-stopped
         command: php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=8000 --workers=4
+        ports:
+            - "127.0.0.1:8001:8000"
         depends_on:
             mysql:
                 condition: service_healthy
         env_file:
             - .env
         volumes:
-            - migration-storage:/var/www/html/storage/app    
+            - migration-storage:/var/www/html/storage/app
         environment:
             DB_HOST: mysql
             DB_PORT: 3306
@@ -27,7 +29,7 @@ services:
     #queue worker, for AI llm file upload validation
     #better performance, parallel jobs.
     queue-1:
-        build: 
+        build:
             context: .
             target: app
         container_name: migration-worker-1
@@ -39,9 +41,9 @@ services:
         env_file:
             - .env
         healthcheck:
-            disable: true    
+            disable: true
         volumes:
-            - migration-storage:/var/www/html/storage/app    
+            - migration-storage:/var/www/html/storage/app
         environment:
             DB_HOST: mysql
             DB_PORT: 3306
@@ -49,7 +51,7 @@ services:
         networks:
             - migration
     queue-2:
-        build: 
+        build:
             context: .
             target: app
         container_name: migration-worker-2
@@ -61,9 +63,9 @@ services:
         env_file:
             - .env
         healthcheck:
-            disable: true    
+            disable: true
         volumes:
-            - migration-storage:/var/www/html/storage/app    
+            - migration-storage:/var/www/html/storage/app
         environment:
             DB_HOST: mysql
             DB_PORT: 3306
@@ -73,8 +75,8 @@ services:
 
     mysql:
         image: mysql:8.4
-        ports:
-            - "3306:3306"
+       # ports:
+       #     - "3306:3306"
         container_name: migration-mysql
         restart: unless-stopped
         environment:
@@ -86,7 +88,7 @@ services:
             test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
             interval: 5s
             timeout: 5s
-            retries: 20    
+            retries: 20
         volumes:
             - migration-db:/var/lib/mysql
         networks:
@@ -108,13 +110,13 @@ services:
             interval: 10s
             timeout: 5s
             retries: 10
-            start_period: 10s    
+            start_period: 10s
 
     ollama-preload:
         image: curlimages/curl:latest
         restart: "no"
         depends_on:
-            ollama: 
+            ollama:
                 condition: service_healthy
         entrypoint: ["/bin/sh", "-c"]
 
@@ -134,28 +136,12 @@ services:
             - migration
 
 
-    web:
-        build:
-            context: .
-            target: web
-        container_name: migration-caddy
-        restart: unless-stopped
-        ports:
-            - "8080:80"
-        networks:
-            - migration
-            - caddy_net
-
 
 
 networks:
     migration:
 
-    caddy_net:
-        external: true
 volumes:
     migration-db:
     ollama-data:
     migration-storage:
-
-
